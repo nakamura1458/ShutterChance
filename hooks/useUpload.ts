@@ -120,10 +120,21 @@ export function useUpload({
           // DBのselection_orderは撮影時刻が古い順に割り当てる
           const chronologicalIndexes = metadata
             .map((_, index) => index)
-            .sort((a, b) =>
-              metadata[a].captureTimeMs - metadata[b].captureTimeMs ||
-              a - b,
-            );
+            .sort((a, b) => {
+              const captureTimeDifference =
+                metadata[a].captureTimeMs - metadata[b].captureTimeMs;
+
+              if (captureTimeDifference !== 0) {
+                return captureTimeDifference;
+              }
+
+              const nameA = metadata[a].originalFileName;
+              const nameB = metadata[b].originalFileName;
+
+              if (nameA < nameB) return -1;
+              if (nameA > nameB) return 1;
+              return a - b;
+            });
           const selectionOrderByOriginalIndex: number[] = [];
           chronologicalIndexes.forEach(
             (originalIndex, chronologicalSelectionOrder) => {
