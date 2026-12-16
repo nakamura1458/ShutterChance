@@ -4,13 +4,18 @@ export type BulkDownloadResult =
 
 export async function downloadBulkPhotos(
   eventToken: string,
-  guestNames: string[] = []
+  guestNames: string[] = [],
+  sortOrder: "newest" | "oldest" | "likes" = "newest",
 ): Promise<BulkDownloadResult> {
   try {
     const params = new URLSearchParams();
 
     for (const guestName of guestNames) {
       params.append("guest", guestName);
+    }
+
+    if (sortOrder !== "newest") {
+      params.set("sort", sortOrder);
     }
 
     const queryString = params.toString();

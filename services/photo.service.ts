@@ -49,6 +49,50 @@ async function getPhotoImageUrl(
     .data.publicUrl;
 }
 
+type OrderedPhotoRow = {
+  id: string;
+  guest_name: string | null;
+  storage_path: string;
+  created_at: string;
+};
+
+async function getAllPhotosInOrder(
+  supabase: SupabaseClient,
+  eventId: string,
+  sort: PhotoSortOrder = "newest",
+  guestNames: string[] = [],
+): Promise<OrderedPhotoRow[]> {
+  const pageSize = 60;
+  const photos: OrderedPhotoRow[] = [];
+  let page = 1;
+
+  while (true) {
+    const { data, error } = await supabase.rpc(
+      "get_event_photos",
+      {
+        p_event_id: eventId,
+        p_page: page,
+        p_page_size: pageSize,
+        p_sort: sort,
+        p_guest_names: guestNames,
+      },
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    const pagePhotos = (data ?? []) as OrderedPhotoRow[];
+    photos.push(...pagePhotos);
+
+    if (pagePhotos.length < pageSize) {
+      return photos;
+    }
+
+    page += 1;
+  }
+}
+
 // ========================================
 // 写真一覧取得
 // イベントトップ用
@@ -64,25 +108,13 @@ export async function getPhotos(
     eventId,
   );
 
-  const { data, error } = await supabase
-    .from("photos")
-    .select(`
-      id,
-      guest_name,
-      storage_path,
-      created_at
-    `)
-    .eq("event_id", eventId)
-    .order("created_at", {
-      ascending: false,
-    });
-
-  if (error) {
-    throw error;
-  }
+  const photos = await getAllPhotosInOrder(
+    supabase,
+    eventId,
+  );
 
   return Promise.all(
-    (data ?? []).map(async (photo) => ({
+    photos.map(async (photo) => ({
       id: photo.id,
       guest_name: photo.guest_name,
       image_url: await getPhotoImageUrl(
@@ -222,32 +254,15 @@ export async function getGuestPhotoCounts(
 
 export async function getPhotosForBulkDownload(
   eventId: string,
-  guestNames: string[] = []
+  guestNames: string[] = [],
+  sort: PhotoSortOrder = "newest",
 ) {
   const supabase = await createClient();
 
-  let query = supabase
-    .from("photos")
-    .select(`
-      id,
-      guest_name,
-      storage_path,
-      created_at
-    `)
-    .eq("event_id", eventId)
-    .order("created_at", {
-      ascending: false,
-    });
-
-  if (guestNames.length > 0) {
-    query = query.in("guest_name", guestNames);
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw error;
-  }
-
-  return data ?? [];
+  return getAllPhotosInOrder(
+    supabase,
+    eventId,
+    sort,
+    guestNames,
+  );
 }
