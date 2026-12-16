@@ -1,11 +1,18 @@
 
 import { supabase } from "@/lib/supabase/client";
+import type { PhotoMetadata } from "@/lib/image/photo-metadata";
+
+export type UploadPhotoMetadata = PhotoMetadata & {
+  uploadBatchId: string;
+  selectionOrder: number;
+};
 
 export async function uploadPhoto(
   eventId: string,
   eventToken: string,
   guestName: string,
   file: File,
+  metadata?: UploadPhotoMetadata,
 ) {
   // ========================================
   // 1. 保存先情報を取得
@@ -51,19 +58,33 @@ export async function uploadPhoto(
       throw uploadError;
     }
 
-    const { data, error } = await supabase.rpc(
-      "insert_photo_with_limit",
-      {
-        p_event_id: eventId,
-        p_event_token: eventToken,
-        p_guest_name: guestName,
-        p_storage_path: storagePath,
-        p_file_name: fileName,
-        p_original_file_name: file.name,
-        p_file_size: file.size,
-        p_mime_type: file.type,
-      },
-    );
+    const { data, error } = metadata
+      ? await supabase.rpc("insert_photo_with_metadata", {
+          p_event_id: eventId,
+          p_event_token: eventToken,
+          p_guest_name: guestName,
+          p_storage_path: storagePath,
+          p_file_name: fileName,
+          p_original_file_name: metadata.originalFileName,
+          p_file_size: file.size,
+          p_mime_type: file.type,
+          p_upload_batch_id: metadata.uploadBatchId,
+          p_capture_time_ms: metadata.captureTimeMs,
+          p_capture_time_source: metadata.captureTimeSource,
+          p_original_file_last_modified_ms:
+            metadata.originalFileLastModifiedMs,
+          p_selection_order: metadata.selectionOrder,
+        })
+      : await supabase.rpc("insert_photo_with_limit", {
+          p_event_id: eventId,
+          p_event_token: eventToken,
+          p_guest_name: guestName,
+          p_storage_path: storagePath,
+          p_file_name: fileName,
+          p_original_file_name: file.name,
+          p_file_size: file.size,
+          p_mime_type: file.type,
+        });
 
     if (error) {
       await supabase.storage
@@ -112,7 +133,17 @@ export async function uploadPhoto(
       body: JSON.stringify({
         storagePath,
         guestName,
-        originalFileName: file.name,
+        originalFileName: metadata?.originalFileName ?? file.name,
+        ...(metadata
+          ? {
+              uploadBatchId: metadata.uploadBatchId,
+              captureTimeMs: metadata.captureTimeMs,
+              captureTimeSource: metadata.captureTimeSource,
+              originalFileLastModifiedMs:
+                metadata.originalFileLastModifiedMs,
+              selectionOrder: metadata.selectionOrder,
+            }
+          : {}),
       }),
     },
   );

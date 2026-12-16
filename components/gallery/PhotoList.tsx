@@ -295,6 +295,7 @@ export default function PhotoList({
                 guestNames={
                   bulkDownloadGuestNames
                 }
+                sortOrder={sortOrder}
                 photoCount={
                   bulkDownloadPhotoCount
                 }
