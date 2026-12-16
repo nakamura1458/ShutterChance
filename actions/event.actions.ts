@@ -224,6 +224,7 @@ export async function createEvent(
       user_id: user.id,
 
       storage_provider: "r2",
+      photo_sort_mode: "upload_batch",
 
       plan: plan.id,
 

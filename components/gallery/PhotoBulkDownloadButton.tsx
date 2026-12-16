@@ -4,16 +4,19 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 
 import { downloadBulkPhotos } from "@/lib/utils/downloadBulkPhotos";
+import type { PhotoSortOrder } from "@/hooks/usePhotoSort";
 
 type Props = {
   eventToken: string;
   guestNames?: string[];
+  sortOrder: PhotoSortOrder;
   photoCount: number;
 };
 
 export default function PhotoBulkDownloadButton({
   eventToken,
   guestNames = [],
+  sortOrder,
   photoCount,
 }: Props) {
   const [isDownloading, setIsDownloading] =
@@ -37,7 +40,8 @@ export default function PhotoBulkDownloadButton({
     try {
       await downloadBulkPhotos(
         eventToken,
-        guestNames
+        guestNames,
+        sortOrder,
       );
     } finally {
       setIsDownloading(false);

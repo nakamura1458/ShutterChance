@@ -5,6 +5,9 @@ import { useCallback, useState } from "react";
 import { checkPhotoUploadLimit } from "@/actions/event.actions";
 import { uploadPhoto } from "@/services/photo-upload.service";
 import { compressImage } from "@/lib/image/compress-image";
+import { readPhotoMetadata } from "@/lib/image/photo-metadata";
+import type { PhotoMetadata } from "@/lib/image/photo-metadata";
+import { supabase } from "@/lib/supabase/client";
 
 type UseUploadProps = {
   eventId: string;
@@ -78,21 +81,78 @@ export function useUpload({
           };
         }
 
-        // アップロード
+        // 圧縮前の元ファイルからメタデータを取得
+        const metadata = await Promise.all(
+          photos.map((file) => readPhotoMetadata(file)),
+        );
+
+        // このアップロード操作用のバッチを1回だけ作成
+        const { data: batches, error: batchError } =
+          await supabase.rpc("create_upload_batch", {
+            p_event_id: eventId,
+            p_event_token: eventToken,
+            p_guest_name: guestName,
+          });
+
+        let uploadMetadata:
+          | (PhotoMetadata & {
+              uploadBatchId: string;
+              selectionOrder: number;
+            })[]
+          | undefined;
+
+        if (
+          batchError &&
+          !batchError.message.includes("UPLOAD_BATCH_MODE_DISABLED")
+        ) {
+          throw batchError;
+        }
+
+        if (!batchError) {
+          const uploadBatchId = Array.isArray(batches)
+            ? batches[0]?.batch_id
+            : batches?.batch_id;
+
+          if (!uploadBatchId) {
+            throw new Error("アップロードバッチを作成できませんでした。");
+          }
+
+          // DBのselection_orderは撮影時刻が古い順に割り当てる
+          const chronologicalIndexes = metadata
+            .map((_, index) => index)
+            .sort((a, b) =>
+              metadata[a].captureTimeMs - metadata[b].captureTimeMs ||
+              a - b,
+            );
+          const selectionOrderByOriginalIndex: number[] = [];
+          chronologicalIndexes.forEach(
+            (originalIndex, chronologicalSelectionOrder) => {
+              selectionOrderByOriginalIndex[originalIndex] =
+                chronologicalSelectionOrder;
+            },
+          );
+
+          uploadMetadata = metadata.map((item, originalSelectionOrder) => ({
+            ...item,
+            uploadBatchId,
+            selectionOrder:
+              selectionOrderByOriginalIndex[originalSelectionOrder],
+          }));
+        }
+
+        // DBの順序は撮影時刻順、ストレージ転送は並列で行う
         const results = await Promise.allSettled(
-          photos.map(async (file) => {
-            // アップロード前に画像を圧縮
+          photos.map(async (file, selectionOrder) => {
             const compressedFile = await compressImage(file);
 
-            // 圧縮後のファイルをアップロード
             await uploadPhoto(
               eventId,
               eventToken,
               guestName,
-              compressedFile
+              compressedFile,
+              uploadMetadata?.[selectionOrder],
             );
 
-            // UI側には元のFileを返す
             return file;
           }),
         );

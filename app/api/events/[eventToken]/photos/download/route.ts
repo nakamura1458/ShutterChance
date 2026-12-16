@@ -57,6 +57,11 @@ export async function GET(
 
     const guestNames =
       url.searchParams.getAll("guest");
+    const sortParam = url.searchParams.get("sort");
+    const sort =
+      sortParam === "oldest" || sortParam === "likes"
+        ? sortParam
+        : "newest";
 
     // ========================================
     // イベント取得
@@ -141,7 +146,8 @@ export async function GET(
     const photos =
       await getPhotosForBulkDownload(
         event.id,
-        guestNames
+        guestNames,
+        sort
       );
 
     if (photos.length === 0) {

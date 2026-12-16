@@ -246,6 +246,7 @@ export async function POST(req: Request) {
             plan: plan.id,
 
             storage_provider: "r2",
+            photo_sort_mode: "upload_batch",
 
             max_upload_count:
               plan.max_upload_count,
