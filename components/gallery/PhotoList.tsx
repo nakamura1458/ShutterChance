@@ -45,6 +45,9 @@ export default function PhotoList({
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const photosBasePath = organizerMode
+    ? `/dashboard/events/${eventToken}/photos`
+    : `/e/${eventToken}/photos`;
 
   const selectedGuestsFromUrl = searchParams.getAll("guest");
   
@@ -160,7 +163,7 @@ export default function PhotoList({
 
     // サーバー側で並び替えた結果を取得
     router.replace(
-      `/e/${eventToken}/photos?${params.toString()}`,
+      `${photosBasePath}?${params.toString()}`,
       { scroll: false }
     );
   };
@@ -195,7 +198,7 @@ export default function PhotoList({
 
     // URLを更新
     router.push(
-      `/e/${eventToken}/photos?${params.toString()}`
+      `${photosBasePath}?${params.toString()}`
     );
   };
 
