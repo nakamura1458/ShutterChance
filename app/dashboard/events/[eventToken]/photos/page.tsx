@@ -9,6 +9,7 @@ import {
   getGuestPhotoCounts,
 } from "@/services/photo.service";
 import PhotoList from "@/components/gallery/PhotoList";
+import BackfillThumbnailsButton from "@/components/gallery/BackfillThumbnailsButton";
 
 export const dynamic = "force-dynamic";
 
@@ -222,6 +223,9 @@ export default async function EventPhotosPage({
             >
               公開ページを見る
             </Link>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <BackfillThumbnailsButton eventToken={eventToken} storageProvider={event.storage_provider ?? "supabase"} />
           </div>
         </section>
 
