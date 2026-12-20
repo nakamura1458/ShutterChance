@@ -82,9 +82,10 @@ export default async function PhotosPage({
     );
   }
 
-  const {photos, totalCount} = await getPhotosPaginated(event.id, page, PAGE_SIZE, sort, guestNames);
-
-  const guestPhotoCounts = await getGuestPhotoCounts(event.id);
+  const [{ photos, totalCount }, guestPhotoCounts] = await Promise.all([
+    getPhotosPaginated(event.id, page, PAGE_SIZE, sort, guestNames),
+    getGuestPhotoCounts(event.id),
+  ]);
 
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 

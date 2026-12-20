@@ -12,6 +12,7 @@ export async function uploadPhoto(
   eventToken: string,
   guestName: string,
   file: File,
+  thumbnailFile?: File,
   metadata?: UploadPhotoMetadata,
 ) {
   // ========================================
@@ -47,15 +48,27 @@ export async function uploadPhoto(
   if (urlResult.storageProvider === "supabase") {
     const fileName = `${crypto.randomUUID()}.jpg`;
     const storagePath = `events/${eventToken}/${fileName}`;
+    const thumbnailPath = thumbnailFile ? storagePath.replace(/\.jpg$/, "_thumb.jpg") : null;
 
     const { error: uploadError } = await supabase.storage
       .from("events")
       .upload(storagePath, file, {
         contentType: file.type,
+        cacheControl: "300",
       });
 
     if (uploadError) {
       throw uploadError;
+    }
+    let thumbnailUploaded = false;
+    if (thumbnailFile && thumbnailPath) {
+      try {
+        const { error: thumbnailError } = await supabase.storage.from("events").upload(thumbnailPath, thumbnailFile, { contentType: "image/jpeg", cacheControl: "300" });
+        if (thumbnailError) console.warn("Thumbnail upload failed:", thumbnailError.message);
+        else thumbnailUploaded = true;
+      } catch (thumbnailError) {
+        console.warn("Thumbnail upload failed:", thumbnailError);
+      }
     }
 
     const { data, error } = metadata
@@ -89,9 +102,14 @@ export async function uploadPhoto(
     if (error) {
       await supabase.storage
         .from("events")
-        .remove([storagePath]);
+        .remove([storagePath, ...(thumbnailUploaded && thumbnailPath ? [thumbnailPath] : [])]);
 
       throw error;
+    }
+
+    if (thumbnailUploaded && thumbnailPath && data?.id) {
+      const thumbnailUpdate = await fetch(`/api/events/${eventToken}/photos/thumbnail`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoId: data.id, thumbnailPath }) });
+      if (!thumbnailUpdate.ok) console.warn("Thumbnail path save failed");
     }
 
     return data;
@@ -105,18 +123,31 @@ export async function uploadPhoto(
     throw new Error("不明な保存先です。");
   }
 
-  const { uploadUrl, storagePath } = urlResult;
+  const { uploadUrl, storagePath, thumbnailPath, thumbnailUploadUrl } = urlResult;
 
-  const uploadResponse = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: {
-      "Content-Type": file.type,
-    },
-    body: file,
-  });
+  let uploadResponse: Response;
+  try {
+    uploadResponse = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+  } catch (error) {
+    throw new Error(`R2原本アップロードの通信に失敗しました: ${error instanceof Error ? error.message : String(error)}`);
+  }
 
   if (!uploadResponse.ok) {
     throw new Error("R2への写真アップロードに失敗しました。");
+  }
+  let thumbnailUploaded = false;
+  if (thumbnailFile && thumbnailUploadUrl) {
+    try {
+      const thumbnailResponse = await fetch(thumbnailUploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: thumbnailFile });
+      if (thumbnailResponse.ok) thumbnailUploaded = true;
+      else console.warn("R2 thumbnail upload failed:", thumbnailResponse.status);
+    } catch (thumbnailError) {
+      console.warn("R2 thumbnail upload failed:", thumbnailError);
+    }
   }
 
   // ========================================
@@ -132,6 +163,7 @@ export async function uploadPhoto(
       },
       body: JSON.stringify({
         storagePath,
+        thumbnailPath: thumbnailUploaded ? thumbnailPath : null,
         guestName,
         originalFileName: metadata?.originalFileName ?? file.name,
         ...(metadata

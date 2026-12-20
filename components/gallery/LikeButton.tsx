@@ -6,15 +6,17 @@ import { Heart } from "lucide-react";
 type Props = {
   eventToken: string;
   photoId: string;
+  initialLikeInfo?: { liked: boolean; count: number };
 };
 
 export default function LikeButton({
   eventToken,
   photoId,
+  initialLikeInfo,
 }: Props) {
-  const [liked, setLiked] = useState(false);
-  const [count, setCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [liked, setLiked] = useState(initialLikeInfo?.liked ?? false);
+  const [count, setCount] = useState(initialLikeInfo?.count ?? 0);
+  const [loading, setLoading] = useState(!initialLikeInfo);
   const [processing, setProcessing] = useState(false);
 
   // ========================================
@@ -22,12 +24,12 @@ export default function LikeButton({
   // ========================================
 
   useEffect(() => {
+    if (initialLikeInfo) return;
+    let active = true;
     async function loadLikeInfo() {
       try {
         const response = await fetch(
-          `/api/events/${eventToken}/likes?photoId=${encodeURIComponent(
-            photoId
-          )}`,
+          `/api/events/${eventToken}/likes?photoIds=${encodeURIComponent(photoId)}`,
           {
             cache: "no-store",
           }
@@ -50,20 +52,23 @@ export default function LikeButton({
           return;
         }
 
-        setLiked(data.liked);
-        setCount(data.count);
+        if (active) {
+          setLiked(data.likes?.[photoId]?.liked ?? data.liked);
+          setCount(data.likes?.[photoId]?.count ?? data.count);
+        }
       } catch (error) {
         console.error(
           "Like info fetch error:",
           error
         );
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadLikeInfo();
-  }, [eventToken, photoId]);
+    return () => { active = false; };
+  }, [eventToken, photoId, initialLikeInfo]);
 
   // ========================================
   // いいね / 解除
@@ -115,27 +120,6 @@ export default function LikeButton({
 
       // APIの実際の状態に合わせる
       setLiked(data.liked);
-
-      // 現在のいいね数を再取得
-      const countResponse = await fetch(
-        `/api/events/${eventToken}/likes?photoId=${encodeURIComponent(
-          photoId
-        )}`,
-        {
-          cache: "no-store",
-        }
-      );
-
-      const countData =
-        await countResponse.json();
-
-      if (
-        countResponse.ok &&
-        countData.success
-      ) {
-        setCount(countData.count);
-        setLiked(countData.liked);
-      }
     } catch (error) {
       console.error(
         "Like error:",
@@ -143,12 +127,8 @@ export default function LikeButton({
       );
 
       // API失敗時は元に戻す
-      setLiked(liked);
-      setCount((prev) =>
-        liked
-          ? prev + 1
-          : Math.max(0, prev - 1)
-      );
+      setLiked(!liked);
+      setCount((prev) => liked ? prev + 1 : Math.max(0, prev - 1));
     } finally {
       setProcessing(false);
     }

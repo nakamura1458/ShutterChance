@@ -53,6 +53,7 @@ type OrderedPhotoRow = {
   id: string;
   guest_name: string | null;
   storage_path: string;
+  thumbnail_path?: string | null;
   created_at: string;
 };
 
@@ -103,15 +104,10 @@ export async function getPhotos(
 ): Promise<PhotoListItem[]> {
   const supabase = await createClient();
 
-  const storageProvider = await getStorageProvider(
-    supabase,
-    eventId,
-  );
-
-  const photos = await getAllPhotosInOrder(
-    supabase,
-    eventId,
-  );
+  const [storageProvider, photos] = await Promise.all([
+    getStorageProvider(supabase, eventId),
+    getAllPhotosInOrder(supabase, eventId),
+  ]);
 
   return Promise.all(
     photos.map(async (photo) => ({
@@ -122,6 +118,13 @@ export async function getPhotos(
         storageProvider,
         photo.storage_path,
       ),
+      thumbnail_url: photo.thumbnail_path
+        ? await getPhotoImageUrl(
+            supabase,
+            storageProvider,
+            photo.thumbnail_path,
+          )
+        : undefined,
       created_at: photo.created_at,
       like_count: 0,
     })),
@@ -141,26 +144,19 @@ export async function getPhotosPaginated(
 ){
   const supabase = await createClient();
 
-  const storageProvider = await getStorageProvider(
-    supabase,
-    eventId,
-  );
-
-  // ========================================
-  // Photos
-  // ========================================
-
-  const { data, error } =
-    await supabase.rpc(
-      "get_event_photos",
-      {
-        p_event_id: eventId,
-        p_page: page,
-        p_page_size: pageSize,
-        p_sort: sort,
-        p_guest_names: guestNames,
-      }
-    );
+  const [storageProviderResult, photosResult, countResult] = await Promise.all([
+    getStorageProvider(supabase, eventId),
+    supabase.rpc("get_event_photos", {
+      p_event_id: eventId,
+      p_page: page,
+      p_page_size: pageSize,
+      p_sort: sort,
+      p_guest_names: guestNames,
+    }),
+    supabase.from("photos").select("id", { count: "exact", head: true }).eq("event_id", eventId),
+  ]);
+  const storageProvider = storageProviderResult;
+  const { data, error } = photosResult;
 
   if (error) {
     throw error;
@@ -171,6 +167,7 @@ export async function getPhotosPaginated(
       id: string;
       guest_name: string | null;
       storage_path: string;
+      thumbnail_path?: string | null;
       created_at: string;
       like_count: number | string;
     }) => ({
@@ -181,24 +178,19 @@ export async function getPhotosPaginated(
         storageProvider,
         photo.storage_path,
       ),
+      thumbnail_url: photo.thumbnail_path
+        ? await getPhotoImageUrl(
+            supabase,
+            storageProvider,
+            photo.thumbnail_path,
+          )
+        : undefined,
       created_at: photo.created_at,
       like_count: Number(photo.like_count ?? 0),
     })),
   );
 
-  // ========================================
-  // Total count
-  // ========================================
-  const countQuery = supabase
-    .from("photos")
-    .select("id", {
-      count: "exact",
-      head: true,
-    })
-    .eq("event_id", eventId);
-
-  const {count, error: countError} = await countQuery;
-
+  const { count, error: countError } = countResult;
   if (countError) {
     throw countError;
   }

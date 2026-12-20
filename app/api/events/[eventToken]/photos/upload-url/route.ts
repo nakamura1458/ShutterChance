@@ -80,11 +80,17 @@ export async function POST(
     // 保存先キーはサーバー側で生成
     const storagePath =
       `events/${eventToken}/${randomUUID()}.jpg`;
+    const thumbnailPath = storagePath.replace(/\.jpg$/, "_thumb.jpg");
 
     // 署名付きアップロードURL発行
     const uploadUrl = await getSignedUploadUrl({
       key: storagePath,
       contentType,
+      expiresIn: 300,
+    });
+    const thumbnailUploadUrl = await getSignedUploadUrl({
+      key: thumbnailPath,
+      contentType: "image/jpeg",
       expiresIn: 300,
     });
 
@@ -94,6 +100,8 @@ export async function POST(
       uploadUrl,
       storagePath,
       fileName: storagePath.split("/").pop(),
+      thumbnailPath,
+      thumbnailUploadUrl,
     });
   } catch (error) {
     console.error("upload-url error:", error);

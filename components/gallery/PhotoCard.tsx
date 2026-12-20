@@ -9,6 +9,7 @@ type Props = {
   onClick: () => void;
   selectionMode?: boolean;
   selected?: boolean;
+  likeInfo?: { liked: boolean; count: number };
 };
 
 export default function PhotoCard({
@@ -17,6 +18,7 @@ export default function PhotoCard({
   onClick,
   selectionMode = false,
   selected = false,
+  likeInfo,
 }: Props) {
   return (
     <div
@@ -41,8 +43,10 @@ export default function PhotoCard({
         "
       >
         <img
-          src={photo.image_url}
+          src={photo.thumbnail_url ?? photo.image_url}
           alt="uploaded photo"
+          loading="lazy"
+          decoding="async"
           className={`
             h-full
             w-full
@@ -158,8 +162,10 @@ export default function PhotoCard({
           "
         >
           <LikeButton
+            key={`${photo.id}-${likeInfo?.liked ? "liked" : "not-liked"}`}
             eventToken={eventToken}
             photoId={photo.id}
+            initialLikeInfo={likeInfo}
           />
         </div>
       )}

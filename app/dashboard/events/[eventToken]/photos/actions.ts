@@ -56,7 +56,7 @@ export async function deletePhoto(
   const { data: photo, error: photoError } =
     await supabase
       .from("photos")
-      .select("id, storage_path")
+      .select("id, storage_path, thumbnail_path")
       .eq("id", photoId)
       .eq("event_id", event.id)
       .single();
@@ -76,12 +76,12 @@ export async function deletePhoto(
 
     try {
       if (event.storage_provider === "r2") {
-        await deleteObject(photo.storage_path);
+        await Promise.all([deleteObject(photo.storage_path), ...(photo.thumbnail_path ? [deleteObject(photo.thumbnail_path)] : [])]);
       } else {
         const { error: storageError } =
           await admin.storage
             .from("events")
-            .remove([photo.storage_path]);
+            .remove([photo.storage_path, ...(photo.thumbnail_path ? [photo.thumbnail_path] : [])]);
 
         if (storageError) {
           throw storageError;
@@ -185,7 +185,7 @@ export async function deletePhotos(
   const { data: photos, error: photoError } =
     await supabase
       .from("photos")
-      .select("id, storage_path")
+      .select("id, storage_path, thumbnail_path")
       .eq("event_id", event.id)
       .in("id", photoIds);
 
@@ -212,16 +212,14 @@ export async function deletePhotos(
   // Storageから一括削除
   // ----------------------------------------
 
-  const storagePaths = photos.map(
-    (photo) => photo.storage_path
-  );
+  const allStoragePaths = photos.flatMap((photo) => [photo.storage_path, ...(photo.thumbnail_path ? [photo.thumbnail_path] : [])]);
 
   const admin = createAdminClient();
 
   try {
     if (event.storage_provider === "r2") {
       await Promise.all(
-        storagePaths.map((path) =>
+        allStoragePaths.map((path) =>
           deleteObject(path)
         )
       );
@@ -229,7 +227,7 @@ export async function deletePhotos(
       const { error: storageError } =
         await admin.storage
           .from("events")
-          .remove(storagePaths);
+          .remove(allStoragePaths);
 
       if (storageError) {
         throw storageError;

@@ -36,6 +36,7 @@ export async function POST(
       typeof body.originalFileName === "string"
         ? body.originalFileName
         : "";
+    const thumbnailPath = typeof body.thumbnailPath === "string" ? body.thumbnailPath : null;
     const uploadBatchId =
       typeof body.uploadBatchId === "string"
         ? body.uploadBatchId
@@ -70,6 +71,9 @@ export async function POST(
         },
         { status: 400 },
       );
+    }
+    if (thumbnailPath && thumbnailPath !== storagePath.replace(/\.jpg$/i, "_thumb.jpg")) {
+      return NextResponse.json({ success: false, error: "Invalid thumbnail path" }, { status: 400 });
     }
 
     const supabaseAdmin = createAdminClient();
@@ -114,6 +118,7 @@ export async function POST(
         { status: 400 },
       );
     }
+    const thumbnailObject = thumbnailPath ? await headObject(thumbnailPath) : null;
 
     // 写真情報をDBへ登録
     const fileName = storagePath.split("/").pop();
@@ -170,6 +175,11 @@ export async function POST(
         },
         { status: 400 },
       );
+    }
+
+    if (thumbnailPath && thumbnailObject && data?.id) {
+      const { error: thumbnailUpdateError } = await supabaseAdmin.from("photos").update({ thumbnail_path: thumbnailPath }).eq("id", data.id).eq("event_id", event.id);
+      if (thumbnailUpdateError) console.warn("Thumbnail path update failed:", thumbnailUpdateError.message);
     }
 
     return NextResponse.json({

@@ -86,21 +86,21 @@ export default async function EventPhotosPage({
   // 写真取得
   // ----------------------------------------
 
-  const { photos, totalCount } =
-    await getPhotosPaginated(
+  const [photoPage, guestPhotoCounts] = await Promise.all([
+    getPhotosPaginated(
       event.id,
       page,
       PAGE_SIZE,
       sort,
       guestNames
-    );
+    ),
+    getGuestPhotoCounts(event.id),
+  ]);
+  const { photos, totalCount } = photoPage;
 
   // ----------------------------------------
   // ゲストごとの写真枚数
   // ----------------------------------------
-
-  const guestPhotoCounts =
-    await getGuestPhotoCounts(event.id);
 
   const totalPages = Math.ceil(
     totalCount / PAGE_SIZE

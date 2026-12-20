@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 
 import { checkPhotoUploadLimit } from "@/actions/event.actions";
 import { uploadPhoto } from "@/services/photo-upload.service";
-import { compressImage } from "@/lib/image/compress-image";
+import { compressImage, createPhotoThumbnail } from "@/lib/image/compress-image";
 import { readPhotoMetadata } from "@/lib/image/photo-metadata";
 import type { PhotoMetadata } from "@/lib/image/photo-metadata";
 import { supabase } from "@/lib/supabase/client";
@@ -155,12 +155,14 @@ export function useUpload({
         const results = await Promise.allSettled(
           photos.map(async (file, selectionOrder) => {
             const compressedFile = await compressImage(file);
+            const thumbnailFile = await createPhotoThumbnail(compressedFile);
 
             await uploadPhoto(
               eventId,
               eventToken,
               guestName,
               compressedFile,
+              thumbnailFile,
               uploadMetadata?.[selectionOrder],
             );
 

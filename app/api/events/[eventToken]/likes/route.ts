@@ -156,8 +156,10 @@ export async function GET(
 
     const { searchParams } = new URL(request.url);
     const photoId = searchParams.get("photoId");
+    const photoIds = (searchParams.get("photoIds") ?? photoId ?? "")
+      .split(",").filter(Boolean).slice(0, 60);
 
-    if (!photoId) {
+    if (photoIds.length === 0) {
       return NextResponse.json(
         {
           success: false,
@@ -185,6 +187,26 @@ export async function GET(
         },
         { status: 404 }
       );
+    }
+
+    if (photoIds.length > 1 || searchParams.has("photoIds")) {
+      const { data: photos, error: photosError } = await supabase
+        .from("photos").select("id").eq("event_id", event.id).in("id", photoIds);
+      if (photosError) throw photosError;
+      const validIds = (photos ?? []).map((photo) => photo.id);
+      const cookieStore = await cookies();
+      const guestId = cookieStore.get(`shutterchance_guest_${eventToken}`)?.value;
+      let likedIds: string[] = [];
+      if (guestId && validIds.length > 0) {
+        const { data: likes, error: likesError } = await supabase
+          .from("photo_likes")
+          .select("photo_id")
+          .eq("guest_id", guestId)
+          .in("photo_id", validIds);
+        if (likesError) throw likesError;
+        likedIds = (likes ?? []).map((like) => like.photo_id);
+      }
+      return NextResponse.json({ success: true, likedIds });
     }
 
     // 写真確認
