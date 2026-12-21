@@ -7,6 +7,8 @@ import {
 } from "next/navigation";
 import {
   CheckSquare,
+  ChevronDown,
+  Grid3X3,
   Square,
 } from "lucide-react";
 
@@ -24,6 +26,7 @@ import type { PhotoListItem } from "@/types/photo";
 import { deletePhotos } from "@/app/dashboard/events/[eventToken]/photos/actions";
 import PhotoSortButton from "./sort/PhotoSortButton";
 import PhotoSortSheet from "./sort/PhotoSortSheet";
+import PhotoPageSizeSheet from "./PhotoPageSizeSheet";
 import PhotoBulkDownloadButton from "./PhotoBulkDownloadButton";
 
 type Props = {
@@ -32,7 +35,7 @@ type Props = {
   eventToken: string;
   guestPhotoCounts?: Record<string, number>;
   totalPhotoCount: number;
-  pageSize: number;
+  pageSize?: number;
   organizerMode?: boolean;
 };
 
@@ -42,7 +45,7 @@ export default function PhotoList({
   eventToken,
   guestPhotoCounts,
   totalPhotoCount,
-  pageSize,
+  pageSize = 60,
   organizerMode = false,
 }: Props) {
   const router = useRouter();
@@ -104,15 +107,12 @@ export default function PhotoList({
     selectedGuestNames,
     pendingGuestNames,
     filteredPhotos,
-    guestNames,
-    filterLabel,
     isFilterOpen,
     pendingFilteredPhotoCount,
     openFilter,
     closeFilter,
     toggleGuest,
     selectAllGuests,
-    applyFilter,
   } = usePhotoFilter(
     photos,
     guestPhotoCounts ?? {},
@@ -130,6 +130,8 @@ export default function PhotoList({
   // ========================================
 
   const [isSortOpen, setIsSortOpen] =
+    useState(false);
+  const [isPageSizeOpen, setIsPageSizeOpen] =
     useState(false);
 
   const sortFromUrl =
@@ -310,13 +312,7 @@ export default function PhotoList({
             sortOrder={sortOrder}
             sortLabel={sortLabel}
             pageSize={pageSize}
-            onChangePageSize={(value) => {
-              const params = new URLSearchParams(searchParams.toString());
-              params.set("page", "1");
-              if (value === 60) params.delete("pageSize");
-              else params.set("pageSize", String(value));
-              router.push(`${photosBasePath}?${params.toString()}`, { scroll: false });
-            }}
+            onOpenPageSize={() => setIsPageSizeOpen(true)}
             onOpenSort={() =>
               setIsSortOpen(true)
             }
@@ -450,6 +446,20 @@ export default function PhotoList({
         onChange={handleChangeSort}
       />
 
+      <PhotoPageSizeSheet
+        open={isPageSizeOpen}
+        currentPageSize={pageSize}
+        onClose={() => setIsPageSizeOpen(false)}
+        onChange={(value) => {
+          const params = new URLSearchParams(searchParams.toString());
+          params.set("page", "1");
+          if (value === 60) params.delete("pageSize");
+          else params.set("pageSize", String(value));
+          setIsPageSizeOpen(false);
+          router.push(`${photosBasePath}?${params.toString()}`, { scroll: false });
+        }}
+      />
+
       {/* ======================================
           Selection Bar
       ====================================== */}
@@ -484,7 +494,7 @@ type NormalHeaderProps = {
   sortOrder: PhotoSortOrder;
   sortLabel: string;
   pageSize: number;
-  onChangePageSize: (value: number) => void;
+  onOpenPageSize: () => void;
   onOpenSort: () => void;
   bulkDownload: React.ReactNode;
 };
@@ -499,7 +509,7 @@ function NormalHeader({
   sortOrder,
   sortLabel,
   pageSize,
-  onChangePageSize,
+  onOpenPageSize,
   onOpenSort,
   bulkDownload,
 }: NormalHeaderProps) {
@@ -530,19 +540,16 @@ function NormalHeader({
           />
         )}
 
-        <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-600">
-          <span className="hidden sm:inline">表示枚数</span>
-          <select
-            aria-label="1ページあたりの表示枚数"
-            value={pageSize}
-            onChange={(event) => onChangePageSize(Number(event.target.value))}
-            className="h-9 rounded-full border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            {[30, 60, 90, 120, 150].map((size) => (
-              <option key={size} value={size}>{size}枚</option>
-            ))}
-          </select>
-        </label>
+        <button
+          type="button"
+          aria-label={`1ページあたりの表示枚数: ${pageSize}枚`}
+          onClick={onOpenPageSize}
+          className="inline-flex items-center justify-center gap-1 rounded-full border border-zinc-200 bg-white p-2 text-xs font-medium text-zinc-700 shadow-sm transition hover:bg-zinc-50 active:scale-95 sm:gap-1.5 sm:px-3 sm:py-1.5"
+        >
+          <Grid3X3 size={16} aria-hidden="true" />
+          <span>{pageSize}枚</span>
+          <ChevronDown size={12} aria-hidden="true" className="text-muted-foreground" />
+        </button>
 
         {showFilter && (
           <PhotoSortButton

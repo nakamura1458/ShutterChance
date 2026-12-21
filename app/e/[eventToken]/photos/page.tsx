@@ -7,16 +7,7 @@ import {
 } from "@/services/photo.service";
 import PhotoList from "@/components/gallery/PhotoList";
 import { Link as LinkIcon, CircleHelp } from "lucide-react";
-import {
-  ArrowLeft,
-  Camera,
-  Images,
-  Download,
-  UserRound,
-  Clock,
-  Sparkles,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 
 export const dynamic = "force-dynamic";
