@@ -19,12 +19,14 @@ type Props = {
   }>;
   searchParams: Promise<{
     page?: string;
+    pageSize?: string;
     sort?: string;
     guest?: string | string[];
   }>;
 };
 
-const PAGE_SIZE = 60;
+const DEFAULT_PAGE_SIZE = 60;
+const ALLOWED_PAGE_SIZES = [30, 60, 90, 120, 150] as const;
 
 export default async function EventPhotosPage({
   params,
@@ -34,6 +36,7 @@ export default async function EventPhotosPage({
 
   const {
     page: pageParam,
+    pageSize: pageSizeParam,
     sort: sortParam,
     guest: guestParam,
   } = await searchParams;
@@ -66,10 +69,15 @@ export default async function EventPhotosPage({
   // ページ・ソート・ゲストフィルター
   // ----------------------------------------
 
-  const page = Math.max(
-    1,
-    Number(pageParam) || 1
-  );
+  const page = Math.max(1, Number(pageParam) || 1);
+  const requestedPageSize = Number(pageSizeParam);
+  const pageSize = ALLOWED_PAGE_SIZES.includes(requestedPageSize as (typeof ALLOWED_PAGE_SIZES)[number])
+    ? requestedPageSize
+    : DEFAULT_PAGE_SIZE;
+  const requestedPageSize = Number(pageSizeParam);
+  const pageSize = ALLOWED_PAGE_SIZES.includes(requestedPageSize as (typeof ALLOWED_PAGE_SIZES)[number])
+    ? requestedPageSize
+    : DEFAULT_PAGE_SIZE;
 
   const sort =
     sortParam === "oldest" || sortParam === "likes"
@@ -91,7 +99,7 @@ export default async function EventPhotosPage({
     getPhotosPaginated(
       event.id,
       page,
-      PAGE_SIZE,
+      pageSize,
       sort,
       guestNames
     ),
@@ -104,7 +112,7 @@ export default async function EventPhotosPage({
   // ----------------------------------------
 
   const totalPages = Math.ceil(
-    totalCount / PAGE_SIZE
+    totalCount / pageSize
   );
 
   // ----------------------------------------
@@ -257,6 +265,7 @@ export default async function EventPhotosPage({
               eventToken={eventToken}
               guestPhotoCounts={guestPhotoCounts}
               totalPhotoCount={totalCount}
+              pageSize={pageSize}
               organizerMode
             />
           )}
