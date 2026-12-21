@@ -27,21 +27,27 @@ type Props = {
   }>;
   searchParams: Promise<{
     page?: string;
+    pageSize?: string;
     sort?: string;
     guest?: string | string[];
   }>;
 };
 
-const PAGE_SIZE = 60;
+const DEFAULT_PAGE_SIZE = 60;
+const ALLOWED_PAGE_SIZES = [30, 60, 90, 120, 150] as const;
 
 export default async function PhotosPage({
   params,
   searchParams,
 }: Props) {
   const { eventToken } = await params;
-  const {page: pageParam, sort: sortParam, guest: guestParam} = await searchParams;
+  const {page: pageParam, pageSize: pageSizeParam, sort: sortParam, guest: guestParam} = await searchParams;
 
   const page = Math.max(1, Number(pageParam) || 1);
+  const requestedPageSize = Number(pageSizeParam);
+  const pageSize = ALLOWED_PAGE_SIZES.includes(requestedPageSize as (typeof ALLOWED_PAGE_SIZES)[number])
+    ? requestedPageSize
+    : DEFAULT_PAGE_SIZE;
 
   const sort = sortParam === "oldest" || sortParam === "likes"
     ? sortParam
@@ -83,11 +89,11 @@ export default async function PhotosPage({
   }
 
   const [{ photos, totalCount }, guestPhotoCounts] = await Promise.all([
-    getPhotosPaginated(event.id, page, PAGE_SIZE, sort, guestNames),
+    getPhotosPaginated(event.id, page, pageSize, sort, guestNames),
     getGuestPhotoCounts(event.id),
   ]);
 
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+  const totalPages = Math.ceil(totalCount / pageSize);
 
   const pageNumbers: (number | "ellipsis")[] = [];
 
@@ -175,6 +181,7 @@ export default async function PhotosPage({
           eventToken={eventToken}
           guestPhotoCounts={guestPhotoCounts}
           totalPhotoCount={totalCount}
+          pageSize={pageSize}
         />
 
         {totalPages > 1 && (
