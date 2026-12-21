@@ -32,6 +32,7 @@ type Props = {
   eventToken: string;
   guestPhotoCounts?: Record<string, number>;
   totalPhotoCount: number;
+  pageSize: number;
   organizerMode?: boolean;
 };
 
@@ -41,6 +42,7 @@ export default function PhotoList({
   eventToken,
   guestPhotoCounts,
   totalPhotoCount,
+  pageSize,
   organizerMode = false,
 }: Props) {
   const router = useRouter();
@@ -157,6 +159,8 @@ export default function PhotoList({
     // ソート変更時は1ページ目
     params.set("page", "1");
 
+    if (pageSize !== 60) params.set("pageSize", String(pageSize));
+
     // newestはデフォルトなのでURLに不要
     if (newSort !== "newest") {
       params.set("sort", newSort);
@@ -191,6 +195,8 @@ export default function PhotoList({
 
     // ページを1ページ目に戻す
     params.set("page", "1");
+
+    if (pageSize !== 60) params.set("pageSize", String(pageSize));
 
     // 現在の並び順を維持
     if (sortOrder !== "newest") {
@@ -303,6 +309,14 @@ export default function PhotoList({
             }
             sortOrder={sortOrder}
             sortLabel={sortLabel}
+            pageSize={pageSize}
+            onChangePageSize={(value) => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.set("page", "1");
+              if (value === 60) params.delete("pageSize");
+              else params.set("pageSize", String(value));
+              router.push(`${photosBasePath}?${params.toString()}`, { scroll: false });
+            }}
             onOpenSort={() =>
               setIsSortOpen(true)
             }
@@ -469,6 +483,8 @@ type NormalHeaderProps = {
   onEnterSelection: () => void;
   sortOrder: PhotoSortOrder;
   sortLabel: string;
+  pageSize: number;
+  onChangePageSize: (value: number) => void;
   onOpenSort: () => void;
   bulkDownload: React.ReactNode;
 };
@@ -482,6 +498,8 @@ function NormalHeader({
   onEnterSelection,
   sortOrder,
   sortLabel,
+  pageSize,
+  onChangePageSize,
   onOpenSort,
   bulkDownload,
 }: NormalHeaderProps) {
@@ -511,6 +529,20 @@ function NormalHeader({
             onClick={onOpenFilter}
           />
         )}
+
+        <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-600">
+          <span className="hidden sm:inline">表示枚数</span>
+          <select
+            aria-label="1ページあたりの表示枚数"
+            value={pageSize}
+            onChange={(event) => onChangePageSize(Number(event.target.value))}
+            className="h-9 rounded-full border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {[30, 60, 90, 120, 150].map((size) => (
+              <option key={size} value={size}>{size}枚</option>
+            ))}
+          </select>
+        </label>
 
         {showFilter && (
           <PhotoSortButton
