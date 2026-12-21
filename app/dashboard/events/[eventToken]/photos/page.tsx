@@ -74,10 +74,6 @@ export default async function EventPhotosPage({
   const pageSize = ALLOWED_PAGE_SIZES.includes(requestedPageSize as (typeof ALLOWED_PAGE_SIZES)[number])
     ? requestedPageSize
     : DEFAULT_PAGE_SIZE;
-  const requestedPageSize = Number(pageSizeParam);
-  const pageSize = ALLOWED_PAGE_SIZES.includes(requestedPageSize as (typeof ALLOWED_PAGE_SIZES)[number])
-    ? requestedPageSize
-    : DEFAULT_PAGE_SIZE;
 
   const sort =
     sortParam === "oldest" || sortParam === "likes"
@@ -123,6 +119,10 @@ export default async function EventPhotosPage({
     const params = new URLSearchParams();
 
     params.set("page", String(targetPage));
+
+    if (pageSize !== DEFAULT_PAGE_SIZE) {
+      params.set("pageSize", String(pageSize));
+    }
 
     if (sort !== "newest") {
       params.set("sort", sort);
