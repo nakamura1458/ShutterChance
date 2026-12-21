@@ -56,15 +56,17 @@ export default function PhotoBulkDownloadButton({
         photoCount === 0 ||
         isDownloading
       }
+      aria-label={isDownloading ? "写真を保存中" : "写真を一括保存"}
+      title={isDownloading ? "保存中..." : "一括保存"}
       className="
         inline-flex
         items-center
+        justify-center
         gap-1.5
         rounded-full
         border
         bg-background
-        px-3
-        py-2
+        p-2
         text-sm
         font-medium
         shadow-sm
@@ -72,11 +74,13 @@ export default function PhotoBulkDownloadButton({
         active:scale-95
         disabled:cursor-not-allowed
         disabled:opacity-50
+        sm:px-3
+        sm:py-2
       "
     >
       <Download className="h-4 w-4" />
 
-      <span>
+      <span className="hidden sm:inline">
         {isDownloading
           ? "保存中..."
           : "一括保存"}

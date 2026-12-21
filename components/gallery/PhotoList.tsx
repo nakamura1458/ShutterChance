@@ -578,20 +578,25 @@ function NormalHeader({
         <button
           type="button"
           onClick={onEnterSelection}
+          aria-label="写真を選択"
+          title="写真を選択"
           className="
             flex
             items-center
-            gap-1
-            whitespace-nowrap
+            justify-center
+            rounded-full
+            p-2
             text-sm
             font-medium
             text-blue-600
             transition
             active:opacity-60
+            sm:gap-1
+            sm:p-0
           "
         >
           <CheckSquare size={16} />
-          選択
+          <span className="hidden sm:inline">選択</span>
         </button>
       </div>
     </>
