@@ -67,6 +67,10 @@ export default async function PhotosPage({
 
     params.set("page", String(targetPage));
 
+    if (pageSize !== DEFAULT_PAGE_SIZE) {
+      params.set("pageSize", String(pageSize));
+    }
+
     if (sort !== "newest") {
       params.set("sort", sort);
     }
