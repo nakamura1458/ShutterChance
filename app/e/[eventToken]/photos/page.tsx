@@ -6,6 +6,7 @@ import {
   getGuestPhotoCounts,
 } from "@/services/photo.service";
 import PhotoList from "@/components/gallery/PhotoList";
+import ScrollToTopButton from "@/components/gallery/ScrollToTopButton";
 import { Link as LinkIcon, CircleHelp } from "lucide-react";
 import { ArrowLeft } from "lucide-react";
 
@@ -177,6 +178,7 @@ export default async function PhotosPage({
           guestPhotoCounts={guestPhotoCounts}
           totalPhotoCount={totalCount}
           pageSize={pageSize}
+          showPageSizeSelector
         />
 
         {totalPages > 1 && (
@@ -285,6 +287,7 @@ export default async function PhotosPage({
           </div>
         )}
 
+        <ScrollToTopButton />
       </div>
     </main>
   );

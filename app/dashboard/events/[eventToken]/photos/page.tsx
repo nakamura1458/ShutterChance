@@ -266,6 +266,7 @@ export default async function EventPhotosPage({
               guestPhotoCounts={guestPhotoCounts}
               totalPhotoCount={totalCount}
               pageSize={pageSize}
+              showPageSizeSelector
               organizerMode
             />
           )}

@@ -1,5 +1,5 @@
 import { getEventByToken } from "@/services/event.service";
-import { getPhotos } from "@/services/photo.service";
+import { getPhotosPreview } from "@/services/photo.service";
 import PhotoPageClient from "@/components/photo/PhotoPageClient";
 import AddToHomeScreenPrompt from "@/components/event/AddToHomeScreenPrompt";
 import Link from "next/link";
@@ -33,7 +33,7 @@ export default async function EventPage({
     );
   }
 
-  const photos = await getPhotos(event.id);
+  const { photos, totalCount } = await getPhotosPreview(event.id);
 
   // イベント状態
   const now = Date.now();
@@ -43,7 +43,7 @@ export default async function EventPage({
   const isEventEnded = Boolean(event.event_deadline && new Date(event.event_deadline).getTime() <= Date.now());
 
   // 写真アップロード上限
-  const currentPhotoCount = photos.length;
+  const currentPhotoCount = totalCount;
 
   const isAdminEvent =
     event.user_id ===
@@ -122,7 +122,7 @@ export default async function EventPage({
           eventId={event.id}
           eventToken={event.event_token}
           initialPhotos={photos}
-          totalPhotoCount={photos.length}
+          totalPhotoCount={totalCount}
           eventStartAt={event.event_start_at}
           eventDeadline={event.event_deadline}
         />

@@ -36,6 +36,7 @@ type Props = {
   guestPhotoCounts?: Record<string, number>;
   totalPhotoCount: number;
   pageSize?: number;
+  showPageSizeSelector?: boolean;
   organizerMode?: boolean;
 };
 
@@ -46,6 +47,7 @@ export default function PhotoList({
   guestPhotoCounts,
   totalPhotoCount,
   pageSize = 60,
+  showPageSizeSelector = false,
   organizerMode = false,
 }: Props) {
   const router = useRouter();
@@ -55,7 +57,7 @@ export default function PhotoList({
     : `/e/${eventToken}/photos`;
 
   const selectedGuestsFromUrl = searchParams.getAll("guest");
-  
+
   const bulkDownloadGuestNames =
     Array.from(
       new Set(selectedGuestsFromUrl)
@@ -312,6 +314,7 @@ export default function PhotoList({
             sortOrder={sortOrder}
             sortLabel={sortLabel}
             pageSize={pageSize}
+            showPageSizeSelector={showPageSizeSelector}
             onOpenPageSize={() => setIsPageSizeOpen(true)}
             onOpenSort={() =>
               setIsSortOpen(true)
@@ -494,6 +497,7 @@ type NormalHeaderProps = {
   sortOrder: PhotoSortOrder;
   sortLabel: string;
   pageSize: number;
+  showPageSizeSelector: boolean;
   onOpenPageSize: () => void;
   onOpenSort: () => void;
   bulkDownload: React.ReactNode;
@@ -509,6 +513,7 @@ function NormalHeader({
   sortOrder,
   sortLabel,
   pageSize,
+  showPageSizeSelector,
   onOpenPageSize,
   onOpenSort,
   bulkDownload,
@@ -540,16 +545,18 @@ function NormalHeader({
           />
         )}
 
-        <button
-          type="button"
-          aria-label={`1ページあたりの表示枚数: ${pageSize}枚`}
-          onClick={onOpenPageSize}
-          className="inline-flex items-center justify-center gap-1 rounded-full border border-zinc-200 bg-white p-2 text-xs font-medium text-zinc-700 shadow-sm transition hover:bg-zinc-50 active:scale-95 sm:gap-1.5 sm:px-3 sm:py-1.5"
-        >
-          <Grid3X3 size={16} aria-hidden="true" />
-          <span>{pageSize}枚</span>
-          <ChevronDown size={12} aria-hidden="true" className="text-muted-foreground" />
-        </button>
+        {showPageSizeSelector && (
+          <button
+            type="button"
+            aria-label={`1ページあたりの表示枚数: ${pageSize}枚`}
+            onClick={onOpenPageSize}
+            className="inline-flex items-center justify-center gap-1 rounded-full border border-zinc-200 bg-white p-2 text-xs font-medium text-zinc-700 shadow-sm transition hover:bg-zinc-50 active:scale-95 sm:gap-1.5 sm:px-3 sm:py-1.5"
+          >
+            <Grid3X3 size={16} aria-hidden="true" />
+            <span>{pageSize}枚</span>
+            <ChevronDown size={12} aria-hidden="true" className="text-muted-foreground" />
+          </button>
+        )}
 
         {showFilter && (
           <PhotoSortButton

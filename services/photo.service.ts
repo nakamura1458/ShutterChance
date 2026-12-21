@@ -95,40 +95,85 @@ async function getAllPhotosInOrder(
 }
 
 // ========================================
-// 写真一覧取得
-// イベントトップ用
+// 写真範囲取得
 // ========================================
 
-export async function getPhotos(
-  eventId: string
+const PHOTO_BATCH_SIZE = 30;
+const EVENT_PREVIEW_SIZE = 12;
+
+export async function getPhotosRange(
+  eventId: string,
+  offset: number,
+  limit: number,
+  sort: PhotoSortOrder = "newest",
+  guestNames: string[] = [],
+  batchSize = PHOTO_BATCH_SIZE,
 ): Promise<PhotoListItem[]> {
   const supabase = await createClient();
+  const segments: { page: number; start: number; count: number }[] = [];
+  let currentOffset = offset;
+  let remaining = limit;
 
-  const [storageProvider, photos] = await Promise.all([
+  while (remaining > 0) {
+    const page = Math.floor(currentOffset / batchSize) + 1;
+    const start = currentOffset % batchSize;
+    const count = Math.min(remaining, batchSize - start);
+    segments.push({ page, start, count });
+    currentOffset += count;
+    remaining -= count;
+  }
+
+  const [storageProvider, results] = await Promise.all([
     getStorageProvider(supabase, eventId),
-    getAllPhotosInOrder(supabase, eventId),
+    Promise.all(segments.map((segment) =>
+      supabase.rpc("get_event_photos", {
+        p_event_id: eventId,
+        p_page: segment.page,
+        p_page_size: batchSize,
+        p_sort: sort,
+        p_guest_names: guestNames,
+      }),
+    )),
   ]);
 
-  return Promise.all(
-    photos.map(async (photo) => ({
-      id: photo.id,
-      guest_name: photo.guest_name,
-      image_url: await getPhotoImageUrl(
-        supabase,
-        storageProvider,
-        photo.storage_path,
-      ),
-      thumbnail_url: photo.thumbnail_path
-        ? await getPhotoImageUrl(
-            supabase,
-            storageProvider,
-            photo.thumbnail_path,
-          )
-        : undefined,
-      created_at: photo.created_at,
-      like_count: 0,
-    })),
-  );
+  const rows: (OrderedPhotoRow & { like_count?: number | string })[] = [];
+  results.forEach((result, index) => {
+    if (result.error) throw result.error;
+    const segment = segments[index];
+    rows.push(...((result.data ?? []) as typeof rows).slice(
+      segment.start,
+      segment.start + segment.count,
+    ));
+  });
+
+  return Promise.all(rows.map(async (photo) => ({
+    id: photo.id,
+    guest_name: photo.guest_name,
+    image_url: await getPhotoImageUrl(supabase, storageProvider, photo.storage_path),
+    thumbnail_url: photo.thumbnail_path
+      ? await getPhotoImageUrl(supabase, storageProvider, photo.thumbnail_path)
+      : undefined,
+    created_at: photo.created_at,
+    like_count: Number(photo.like_count ?? 0),
+  })));
+}
+
+export async function getPhotosPreview(
+  eventId: string,
+): Promise<{ photos: PhotoListItem[]; totalCount: number }> {
+  const supabase = await createClient();
+  const [photos, countResult] = await Promise.all([
+    getPhotosRange(eventId, 0, EVENT_PREVIEW_SIZE, "newest", [], EVENT_PREVIEW_SIZE),
+    supabase.from("photos").select("id", { count: "exact", head: true }).eq("event_id", eventId),
+  ]);
+
+  if (countResult.error) throw countResult.error;
+  return { photos, totalCount: countResult.count ?? 0 };
+}
+
+// イベントトップとアップロード後のプレビュー用
+export async function getPhotos(eventId: string): Promise<PhotoListItem[]> {
+  return getPhotosRange(eventId, 0, EVENT_PREVIEW_SIZE, "newest", [], EVENT_PREVIEW_SIZE);
 }
 
 // ========================================

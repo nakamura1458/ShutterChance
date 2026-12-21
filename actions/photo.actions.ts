@@ -1,7 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getPhotos } from "@/services/photo.service";
+import {
+  getPhotosPreview,
+} from "@/services/photo.service";
 
 // ========================================
 // 写真一覧取得
@@ -10,7 +12,7 @@ import { getPhotos } from "@/services/photo.service";
 export async function fetchPhotos(
   eventId: string,
 ) {
-  return await getPhotos(eventId);
+  return getPhotosPreview(eventId);
 }
 
 // ========================================

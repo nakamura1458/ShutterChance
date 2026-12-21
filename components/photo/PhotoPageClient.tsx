@@ -27,10 +27,12 @@ export default function PhotoPageClient({
   eventDeadline,
 }: Props){
   const [photos, setPhotos] = useState(initialPhotos);
+  const [photoCount, setPhotoCount] = useState(totalPhotoCount);
 
   async function reloadPhotos() {
     const latest = await fetchPhotos(eventId);
-    setPhotos(latest);
+    setPhotos(latest.photos);
+    setPhotoCount(latest.totalCount);
   }
 
   // ----------------------------------------
@@ -97,10 +99,10 @@ export default function PhotoPageClient({
         <PhotoList
           photos={photos.slice(0,12)}
           eventToken={eventToken}
-          totalPhotoCount={totalPhotoCount}
+          totalPhotoCount={photoCount}
         />
 
-        {totalPhotoCount > 12 && (
+        {photoCount > 12 && (
           <div className="pr-1 text-right">
             <Link
               href={`/e/${eventToken}/photos`}
