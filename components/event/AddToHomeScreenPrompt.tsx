@@ -73,8 +73,6 @@ export default function AddToHomeScreenPrompt() {
       platform: navigator.platform,
     });
 
-    setDeviceType(device);
-
     if (!device) {
       return;
     }
@@ -91,6 +89,7 @@ export default function AddToHomeScreenPrompt() {
     }
 
     const timer = window.setTimeout(() => {
+      setDeviceType(device);
       setIsVisible(true);
     }, 1000);
 

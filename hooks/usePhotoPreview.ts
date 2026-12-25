@@ -22,6 +22,8 @@ export function usePhotoPreview({
    */
   useEffect(() => {
     if (previewUrls.length === 0) {
+      // Clamp the selection when the external photo list becomes empty.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedIndex(0);
       return;
     }

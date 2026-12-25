@@ -29,6 +29,7 @@ export default function ZoomablePhoto({
   const imageRef = useRef<HTMLImageElement>(null);
 
   const [scale, setScale] = useState(1);
+  const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({
     x: 0,
     y: 0,
@@ -68,6 +69,8 @@ export default function ZoomablePhoto({
   // ========================================
 
   const resetZoom = useCallback(() => {
+    dragStartRef.current = null;
+    setIsDragging(false);
     scaleRef.current = 1;
     positionRef.current = {
       x: 0,
@@ -82,6 +85,8 @@ export default function ZoomablePhoto({
   }, []);
 
   useEffect(() => {
+    // Reset the zoom when the displayed image changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     resetZoom();
   }, [src, resetZoom]);
 
@@ -233,6 +238,7 @@ export default function ZoomablePhoto({
 
     // 拡大中はドラッグ
     if (scaleRef.current > 1) {
+      setIsDragging(true);
       dragStartRef.current = {
         x: touch.clientX,
         y: touch.clientY,
@@ -345,6 +351,7 @@ export default function ZoomablePhoto({
 
     touchStartRef.current = null;
     dragStartRef.current = null;
+    setIsDragging(false);
     pinchStartDistanceRef.current =
       null;
 
@@ -427,6 +434,7 @@ export default function ZoomablePhoto({
       return;
     }
 
+    setIsDragging(true);
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
@@ -468,6 +476,7 @@ export default function ZoomablePhoto({
 
   const handleMouseUp = () => {
     dragStartRef.current = null;
+    setIsDragging(false);
   };
 
   return (
@@ -492,7 +501,7 @@ export default function ZoomablePhoto({
       style={{
         cursor:
           scale > 1
-            ? dragStartRef.current
+            ? isDragging
               ? "grabbing"
               : "grab"
             : "default",
@@ -521,7 +530,7 @@ export default function ZoomablePhoto({
           `,
           transformOrigin: "center center",
           transition:
-            dragStartRef.current
+            isDragging
               ? "none"
               : "transform 0.15s ease-out",
           willChange: "transform",

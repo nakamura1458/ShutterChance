@@ -246,6 +246,8 @@ function NewEventPageContent() {
     const planFromQuery = searchParams.get("plan");
 
     if (planFromQuery) {
+      // URL changes must update the editable selection.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPlan(planFromQuery);
     }
   }, [searchParams]);

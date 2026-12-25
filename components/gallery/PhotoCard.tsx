@@ -5,20 +5,20 @@ import LikeButton from "./LikeButton";
 
 type Props = {
   photo: PhotoListItem;
-  eventToken: string;
   onClick: () => void;
   selectionMode?: boolean;
   selected?: boolean;
-  likeInfo?: { liked: boolean; count: number };
+  likeInfo: { liked: boolean; count: number; processing: boolean };
+  onToggleLike: () => void;
 };
 
 export default function PhotoCard({
   photo,
-  eventToken,
   onClick,
   selectionMode = false,
   selected = false,
   likeInfo,
+  onToggleLike,
 }: Props) {
   return (
     <div
@@ -162,10 +162,10 @@ export default function PhotoCard({
           "
         >
           <LikeButton
-            key={`${photo.id}-${likeInfo?.liked ? "liked" : "not-liked"}`}
-            eventToken={eventToken}
-            photoId={photo.id}
-            initialLikeInfo={likeInfo}
+            liked={likeInfo.liked}
+            count={likeInfo.count}
+            processing={likeInfo.processing}
+            onToggle={onToggleLike}
           />
         </div>
       )}

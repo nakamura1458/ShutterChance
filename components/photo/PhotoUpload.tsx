@@ -61,6 +61,8 @@ export default function PhotoUpload({
   } = useGuestName(eventToken);
 
   useEffect(() => {
+    // Restore the saved name when the event changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setGuestNameDraft(guestName);
   }, [guestName]);
 

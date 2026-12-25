@@ -10,6 +10,8 @@ export function usePreviewUrls(files: File[]) {
       URL.createObjectURL(file)
     );
 
+    // Publish object URLs while keeping their cleanup tied to the files.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUrls(createdUrls);
 
 

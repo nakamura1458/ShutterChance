@@ -4,7 +4,7 @@ import {
   AnimatePresence,
   motion,
 } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -26,6 +26,8 @@ type Props = {
   currentIndex: number;
   eventToken: string;
   organizerMode?: boolean;
+  likeInfo: { liked: boolean; count: number; processing: boolean };
+  onToggleLike: () => void;
   onPrevious: () => void;
   onNext: () => void;
   onClose: () => void;
@@ -36,6 +38,8 @@ export default function FullscreenPhotoViewer({
   currentIndex,
   eventToken,
   organizerMode = false,
+  likeInfo,
+  onToggleLike,
   onPrevious,
   onNext,
   onClose,
@@ -46,7 +50,7 @@ export default function FullscreenPhotoViewer({
 
   // 1 = 次の写真
   // -1 = 前の写真
-  const direction = useRef<1 | -1>(1);
+  const [direction, setDirection] = useState<1 | -1>(1);
 
   // ========================================
   // Delete
@@ -78,12 +82,12 @@ export default function FullscreenPhotoViewer({
 
       switch (e.key) {
         case "ArrowLeft":
-          direction.current = -1;
+          setDirection(-1);
           onPrevious();
           break;
 
         case "ArrowRight":
-          direction.current = 1;
+          setDirection(1);
           onNext();
           break;
 
@@ -117,12 +121,12 @@ export default function FullscreenPhotoViewer({
   // ========================================
 
   const handlePrevious = () => {
-    direction.current = -1;
+    setDirection(-1);
     onPrevious();
   };
 
   const handleNext = () => {
-    direction.current = 1;
+    setDirection(1);
     onNext();
   };
 
@@ -389,12 +393,12 @@ export default function FullscreenPhotoViewer({
           <div className="relative h-full w-full overflow-hidden">
             <AnimatePresence
               initial={false}
-              custom={direction.current}
+              custom={direction}
               mode="popLayout"
             >
               <motion.div
                 key={photo.id}
-                custom={direction.current}
+                custom={direction}
                 variants={{
                   enter: (
                     direction: number
@@ -528,8 +532,10 @@ export default function FullscreenPhotoViewer({
             {/* Like */}
 
             <LikeButton
-              eventToken={eventToken}
-              photoId={photo.id}
+              liked={likeInfo.liked}
+              count={likeInfo.count}
+              processing={likeInfo.processing}
+              onToggle={onToggleLike}
             />
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePhotoLikes } from "@/hooks/usePhotoLikes";
 import {
   useRouter,
   useSearchParams,
@@ -86,20 +87,7 @@ export default function PhotoList({
 
   const [currentIndex, setCurrentIndex] =
     useState<number | null>(null);
-  const [likedPhotoIds, setLikedPhotoIds] = useState<Set<string>>(() => new Set());
-
-  useEffect(() => {
-    let active = true;
-    const photoIds = photos.map((photo) => photo.id);
-    if (photoIds.length === 0) return;
-    fetch(`/api/events/${eventToken}/likes?photoIds=${encodeURIComponent(photoIds.join(","))}`, { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json();
-        if (active && response.ok && data.success) setLikedPhotoIds(new Set(data.likedIds ?? []));
-      })
-      .catch((error) => console.error("Like info fetch error:", error));
-    return () => { active = false; };
-  }, [eventToken, photos]);
+  const { getInfo, toggleLike } = usePhotoLikes(eventToken, photos);
 
   // ========================================
   // Filter
@@ -355,8 +343,8 @@ export default function PhotoList({
               <PhotoCard
                 key={photo.id}
                 photo={photo}
-                likeInfo={{ liked: likedPhotoIds.has(photo.id), count: Number(photo.like_count ?? 0) }}
-                eventToken={eventToken}
+                likeInfo={getInfo(photo)}
+                onToggleLike={() => void toggleLike(photo)}
                 selectionMode={selectionMode}
                 selected={selectedIds.includes(
                   photo.id
@@ -381,10 +369,12 @@ export default function PhotoList({
           Fullscreen Viewer
       ====================================== */}
 
-      {currentIndex !== null && (
+      {currentIndex !== null && sortedPhotos[currentIndex] && (
         <FullscreenPhotoViewer
           photos={sortedPhotos}
           currentIndex={currentIndex}
+          likeInfo={getInfo(sortedPhotos[currentIndex])}
+          onToggleLike={() => void toggleLike(sortedPhotos[currentIndex])}
           eventToken={eventToken}
           organizerMode={organizerMode}
           onPrevious={() =>

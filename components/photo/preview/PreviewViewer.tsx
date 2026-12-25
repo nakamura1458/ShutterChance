@@ -1,19 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import type { SwipeableHandlers } from "react-swipeable";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Props = {
   url?: string;
 
-  swipeHandlers: {
-    onTouchStart?: any;
-    onTouchMove?: any;
-    onTouchEnd?: any;
-    onMouseDown?: any;
-    onMouseMove?: any;
-    onMouseUp?: any;
-  };
+  swipeHandlers: SwipeableHandlers;
 
   onPrevious: () => void;
   onNext: () => void;

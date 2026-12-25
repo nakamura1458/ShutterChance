@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import PhotoUpload from "./PhotoUpload";
@@ -39,7 +39,21 @@ export default function PhotoPageClient({
   // イベント状態
   // ----------------------------------------
 
-  const now = Date.now();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const nextBoundary = [eventStartAt, eventDeadline]
+      .map((date) => date ? new Date(date).getTime() : NaN)
+      .filter((time) => Number.isFinite(time) && time > now)
+      .sort((a, b) => a - b)[0];
+    if (nextBoundary === undefined) return;
+
+    const timer = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.min(nextBoundary - now, 2_147_483_647),
+    );
+    return () => window.clearTimeout(timer);
+  }, [eventStartAt, eventDeadline, now]);
 
   const isBeforeEvent =
     eventStartAt &&

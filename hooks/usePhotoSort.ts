@@ -19,6 +19,8 @@ export function usePhotoSort(
 
   // URLのsortと同期
   useEffect(() => {
+    // Preserve the editable sort state when the URL changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSortOrder(sortFromUrl);
   }, [sortFromUrl]);
 

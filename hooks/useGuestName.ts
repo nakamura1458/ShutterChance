@@ -11,6 +11,8 @@ export function useGuestName(eventToken: string) {
     const savedName = localStorage.getItem(storageKey);
 
     if (savedName) {
+      // Read the event-specific name from browser storage.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setGuestName(savedName);
     }
   }, [storageKey]);
